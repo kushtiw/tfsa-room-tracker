@@ -136,23 +136,26 @@ Useful test values: the limits total $109,000 for 2009-2026 and $116,500 for 200
 
 ## 4. Tables
 
-Store money as `NUMERIC(12,2)`, never floating point. Column names are suggestions.
+Store money as `NUMERIC(12,2)`, never floating point. The exact definitions are in `tfsa/storage/tables.py`.
 
 | Table | Purpose | Main columns |
 |---|---|---|
 | `users` | People using the app | `id`, `date_of_birth` |
 | `residency_periods` | Residency date ranges | `user_id`, `start_date`, `end_date` (optional) |
 | `annual_limits` | TFSA limit per year | `year`, `amount` |
-| `accounts` | TFSA accounts | `id`, `user_id`, `institution`, `nickname` |
+| `accounts` | TFSA accounts | `id`, `user_id`, `institution`, `nickname`, `external_id` (the CSV's account ID) |
 | `cra_room_figures` | Every CRA lookup | `user_id`, `as_of_year`, `amount` (can be negative), `looked_up_on` |
 | `year_confirmations` | Years marked complete | `user_id`, `year`, `confirmed_at` |
 | `warnings` | Warnings that stay until dismissed | `user_id`, `year`, `kind`, `created_at`, `dismissed_at` |
 | `imports` | Uploaded files | `id`, `account_id`, `filename`, `uploaded_at`, `undone_at` |
 | `import_rows` | Unchanged CSV rows | `id`, `import_id`, `row_number`, `raw_data`, `bank_transaction_id`, `fingerprint`, `status`, `transaction_id` |
-| `transactions` | Version used in calculations | `id`, `account_id`, `type`, `amount` (CAD, empty until known), `original_amount`, `currency`, `no_room_effect_reason`, `transaction_date`, `posting_date`, `confirmed_year`, `source`, `manual_original` (values before linking), `user_edited`, `deleted_at` |
+| `transactions` | Version used in calculations | `id`, `account_id`, `kind`, `amount` (CAD, empty until known), `original_amount`, `currency`, `no_room_effect_reason`, `transaction_date`, `posting_date`, `confirmed_year`, `source`, `manual_original` (values before linking), `user_edited`, `deleted_at` |
 | `transfer_confirmations` | Confirmed direct transfers | `id`, `out_transaction_id`, `in_transaction_id` (at least one required) |
 
 Room and excess are calculated from these tables, not stored.
+
+- PostgreSQL itself refuses overlapping residency periods, negative amounts, missing dates and blank reasons, so a bug in the app cannot save them.
+- When data comes from the database, the limits come from `annual_limits`. A new year needs only a new row.
 
 ## 5. Where it runs
 

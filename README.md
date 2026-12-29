@@ -9,7 +9,7 @@ The arithmetic looks simple, but the details matter: withdrawals only give room 
 | Part | State |
 |---|---|
 | Room calculation | Done, with tests |
-| PostgreSQL storage | Planned |
+| PostgreSQL tables and storage code | Done, with tests |
 | Wealthsimple CSV import with duplicate detection | Designed |
 | FastAPI web API | Planned |
 
@@ -57,6 +57,23 @@ The calculation needs only Python (developed on 3.13), with no packages to insta
 python -m unittest
 ```
 
+Without the database set up, the storage tests are skipped.
+
+## Setting up the database
+
+You need PostgreSQL running on your computer (developed on version 18). On Windows:
+
+```
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python scripts/setup_database.py
+```
+
+The script asks for your PostgreSQL administrator password, uses it once and does not save it. It creates two databases, `tfsa` and `tfsa_test`, and a separate login with a random password, saved in `.env`. Git ignores that file.
+
+After that, `python -m unittest` also runs the storage tests. They erase and rebuild `tfsa_test` each time, and never touch `tfsa`.
+
 ## Project layout
 
 | Path | Contents |
@@ -64,7 +81,11 @@ python -m unittest
 | `tfsa/limits.py` | Annual TFSA limits |
 | `tfsa/models.py` | Inputs, results and validation |
 | `tfsa/room.py` | The room calculation |
-| `tests/` | Tests for each rule |
+| `tfsa/storage/tables.py` | Database tables |
+| `tfsa/storage/repository.py` | Saves data and loads it for the calculation |
+| `migrations/` | Versioned changes to the tables |
+| `scripts/setup_database.py` | Creates the local databases |
+| `tests/` | Tests for the rules, tables and storage code |
 | `DECISIONS.md` | The rules, edge cases and database design |
 
 ## Disclaimer
