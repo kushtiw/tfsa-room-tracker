@@ -164,6 +164,8 @@ Room and excess are calculated from these tables, not stored.
 - The server accepts connections only from that computer (`127.0.0.1`).
 - Keep `user_id` in the tables from the start, so an established sign-in service can be added later without restructuring them.
 - Do not put it online or on a shared network until sign-in is added.
+- Each request is saved completely or not at all, and the reply is sent only after saving succeeds.
+- The API shows only the last four characters of an account ID, or a few more if two accounts share the same ending.
 - Reject requests that come from other websites. Without sign-in, a page open in the same browser could otherwise try to reach the app.
 
 ## 6. Still open

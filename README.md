@@ -11,7 +11,8 @@ The arithmetic looks simple, but the details matter: withdrawals only give room 
 | Room calculation | Done, with tests |
 | PostgreSQL tables and storage code | Done, with tests |
 | Wealthsimple CSV import with duplicate detection and undo | Done, with tests |
-| FastAPI web API | Planned |
+| FastAPI web API | Done, with tests |
+| Web page for everyday use | Planned |
 
 ## What the calculation handles
 
@@ -79,7 +80,19 @@ python scripts/setup_database.py
 
 The script asks for your PostgreSQL administrator password, uses it once and does not save it. It creates two databases, `tfsa` and `tfsa_test`, and a separate login with a random password, saved in `.env`. Git ignores that file.
 
-After that, `python -m unittest` also runs the storage tests. They erase and rebuild `tfsa_test` each time, and never touch `tfsa`.
+After that, `python -m unittest` also runs the storage and API tests. They erase and rebuild `tfsa_test` each time, and never touch `tfsa`.
+
+## Running the app
+
+After setting up the database:
+
+```
+python -m tfsa
+```
+
+Then open http://127.0.0.1:8000 to see every API action and try it out. Start with `PUT /api/profile`.
+
+The app has no sign-in, so it is only for your own computer. It does not accept connections from other devices, and it refuses requests that come from other websites.
 
 ## Project layout
 
@@ -92,6 +105,7 @@ After that, `python -m unittest` also runs the storage tests. They erase and reb
 | `tfsa/storage/repository.py` | Saves data and loads it for the calculation |
 | `tfsa/wealthsimple.py` | Reads Wealthsimple's activities export |
 | `tfsa/storage/importer.py` | Imports files, finds duplicates and undoes imports |
+| `tfsa/api/` | The web API, and the checks that keep other websites out |
 | `migrations/` | Versioned changes to the tables |
 | `scripts/setup_database.py` | Creates the local databases |
 | `tests/` | Tests for the rules, tables and storage code |
