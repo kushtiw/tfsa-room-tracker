@@ -1,10 +1,10 @@
 """Works out TFSA contribution room. Section numbers refer to DECISIONS.md."""
 
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Mapping
 from datetime import date
 from decimal import Decimal
 
-from .limits import FIRST_YEAR, limit_for
+from .limits import ANNUAL_LIMITS, FIRST_YEAR, limit_for
 from .models import (
     Balance,
     CraFigure,
@@ -73,6 +73,7 @@ def _run(
     profile: Profile,
     transactions: Iterable[Transaction],
     as_of: date,
+    limits: Mapping[int, Decimal],
     cra_year: int | None = None,
     cra_amount: Decimal = ZERO,
 ) -> Balance:
@@ -115,7 +116,7 @@ def _run(
         else:
             balance += to_restore
             if profile.is_eligible(year):
-                balance += limit_for(year)
+                balance += limit_for(year, limits)
         to_restore = ZERO
         openings[year] = balance
         track_excess(date(year, 1, 1))
@@ -148,6 +149,7 @@ def calculate_room(
     as_of: date,
     cra_figures: Iterable[CraFigure] = (),
     confirmed_years: Collection[int] = (),
+    limits: Mapping[int, Decimal] = ANNUAL_LIMITS,
 ) -> RoomReport:
     """Work out room at the end of `as_of`. Later transactions are ignored."""
     if as_of.year < FIRST_YEAR:
@@ -157,14 +159,14 @@ def calculate_room(
     relevant = [t for t in known if t.affects_room]
     usable = [t for t in relevant if t.amount is not None]
 
-    calculated = _run(profile, usable, as_of)
+    calculated = _run(profile, usable, as_of, limits)
     headline = calculated
     cautious = difference = None
 
     figure = _latest_figure(cra_figures, as_of)
     if figure is not None:
         year = figure.as_of_year
-        headline = _run(profile, usable, as_of, year, figure.amount)
+        headline = _run(profile, usable, as_of, limits, year, figure.amount)
         difference = calculated.openings[year] - figure.amount
         if figure.is_provisional:
             maybe_missing = ZERO
@@ -173,7 +175,7 @@ def calculate_room(
                 if txn.kind.is_incoming and day is not None and day.year == year - 1:
                     maybe_missing += txn.amount
             cautious = _run(
-                profile, usable, as_of, year, figure.amount - maybe_missing
+                profile, usable, as_of, limits, year, figure.amount - maybe_missing
             ).available_room
 
     return RoomReport(

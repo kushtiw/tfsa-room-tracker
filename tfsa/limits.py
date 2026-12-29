@@ -1,5 +1,6 @@
 """Annual TFSA dollar limits (DECISIONS.md 1.1)."""
 
+from collections.abc import Mapping
 from decimal import Decimal
 
 FIRST_YEAR = 2009
@@ -16,8 +17,8 @@ ANNUAL_LIMITS: dict[int, Decimal] = {
 }
 
 
-def limit_for(year: int) -> Decimal:
+def limit_for(year: int, limits: Mapping[int, Decimal] = ANNUAL_LIMITS) -> Decimal:
     try:
-        return ANNUAL_LIMITS[year]
+        return limits[year]
     except KeyError:
         raise ValueError(f"No TFSA limit is recorded for {year}") from None
