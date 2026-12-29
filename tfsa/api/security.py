@@ -32,6 +32,11 @@ def refusal(request: Request) -> str | None:
 
 
 HEADERS = {
+    # Pages can only load and contact this app, so nothing can send the user's data away.
+    "Content-Security-Policy": (
+        "default-src 'self'; img-src 'self' data:; base-uri 'none'; "
+        "form-action 'self'; frame-ancestors 'none'"
+    ),
     "Cache-Control": "no-store",  # Do not leave financial data in the browser's cache.
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",

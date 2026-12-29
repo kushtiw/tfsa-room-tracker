@@ -1,11 +1,14 @@
 """The API's routes. Each request is one database transaction: all of it is saved, or none."""
 
+import mimetypes
+import pathlib
 from collections.abc import Callable, Iterator
 from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, FastAPI, Form, HTTPException, Path, Query, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import create_engine, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -28,11 +31,15 @@ from ..storage.tables import (
 )
 from ..wealthsimple import CsvError
 from . import schemas as s
-from .docs import DOCS_PAGE
+from .docs import DOCS_PAGE, DOCS_POLICY
 from .security import HEADERS, refusal
 
+WEB_FOLDER = pathlib.Path(__file__).resolve().parents[1] / "web"
 MAX_FILE_BYTES = 5 * 1024 * 1024
 MAX_REQUEST_BYTES = MAX_FILE_BYTES + 64 * 1024  # Leaves space for the rest of the form.
+
+# Some Windows computers register .js as plain text, and browsers then refuse to run it.
+mimetypes.add_type("text/javascript", ".js")
 
 router = APIRouter(prefix="/api")
 
@@ -388,7 +395,8 @@ def create_app(new_session: Callable[[], Session] | None = None) -> FastAPI:
             response = _problem(413, "The request is too large.")
         else:
             response = await call_next(request)
-        response.headers.update(HEADERS)
+        for name, value in HEADERS.items():
+            response.headers.setdefault(name, value)
         return response
 
     @app.exception_handler(repository.NotFound)
@@ -416,11 +424,13 @@ def create_app(new_session: Callable[[], Session] | None = None) -> FastAPI:
         return _problem(500, "Something went wrong, and nothing was saved.")
 
     @app.get("/", include_in_schema=False)
-    def home() -> RedirectResponse:
-        return RedirectResponse("/docs")
+    def home() -> FileResponse:
+        return FileResponse(WEB_FOLDER / "index.html")
+
+    app.mount("/static", StaticFiles(directory=WEB_FOLDER), name="static")
 
     @app.get("/docs", include_in_schema=False)
     def docs() -> HTMLResponse:
-        return HTMLResponse(DOCS_PAGE)
+        return HTMLResponse(DOCS_PAGE, headers={"Content-Security-Policy": DOCS_POLICY})
 
     return app

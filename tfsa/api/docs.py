@@ -7,6 +7,13 @@ that the files have not been altered.
 
 _SWAGGER = "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0"
 
+# This page is the only one allowed to load anything from the internet.
+DOCS_POLICY = (
+    "default-src 'none'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; "
+    "frame-ancestors 'none'; style-src 'unsafe-inline' https://cdn.jsdelivr.net; "
+    "script-src 'unsafe-inline' https://cdn.jsdelivr.net"
+)
+
 DOCS_PAGE = f"""<!DOCTYPE html>
 <html lang="en">
 <head>

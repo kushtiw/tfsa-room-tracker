@@ -258,10 +258,15 @@ def _notes(report: RoomReport) -> list[str]:
     if report.is_provisional:
         notes.append(
             "Provisional: the CRA figure was looked up before March, so it may be missing "
-            "last year's transactions. Check it again later."
+            "last year's transactions. Check it again later. "
+            f"Cautious estimate until then: ${report.cautious_estimate:,.2f}."
         )
     if report.difference_from_cra:
-        notes.append("The CRA figure and your history give different amounts.")
+        history = f"${report.calculated.available_room:,.2f}"
+        cause = " Missing transactions could be why." if report.unconfirmed_years else ""
+        notes.append(
+            f"The CRA figure does not match your history, which alone gives {history}.{cause}"
+        )
     if report.year_questions:
         notes.append("Some year-end transactions need their year confirmed.")
     if report.non_resident_contributions:

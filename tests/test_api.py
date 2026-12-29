@@ -101,6 +101,22 @@ class Protection(ApiTest):
         self.upload(account, content=b"x" * (api.MAX_REQUEST_BYTES + 1), expected=413)
 
 
+class Pages(ApiTest):
+    def test_screen_is_served_and_loads_only_from_the_app(self):
+        page = self.client.get("/")
+        self.assertIn("/static/app.js", page.text)
+        self.assertNotIn("http", page.text)
+        self.assertIn("default-src 'self'", page.headers["content-security-policy"])
+        for name, kind in (("app.js", "javascript"), ("style.css", "css")):
+            file = self.client.get(f"/static/{name}")
+            self.assertEqual(file.status_code, 200)
+            self.assertIn(kind, file.headers["content-type"])
+
+    def test_other_files_cannot_be_read(self):
+        for path in ("/static/../api/app.py", "/static/%2e%2e/%2e%2e/.env", "/static/..%5c..%5c.env"):
+            self.assertEqual(self.client.get(path).status_code, 404, path)
+
+
 class Saving(ApiTest):
     def test_failed_save_is_not_reported_as_success(self):
         def fail(_session):
@@ -157,6 +173,9 @@ class Setup(ApiTest):
         self.assertEqual((room["available_room"], room["based_on"], room["is_provisional"]),
                          ("20000.00", "cra_figure", True))
         self.assertEqual(room["difference_from_cra"], "89000.00")
+        notes = " ".join(room["notes"])
+        self.assertIn("Cautious estimate until then: $20,000.00", notes)
+        self.assertIn("which alone gives $109,000.00", notes)
         self.assertEqual(len(self.call("GET", "/cra-figures")), 1)
         self.call("POST", "/cra-figures", 422, json=body | {"looked_up_on": "2025-12-01"})
 
