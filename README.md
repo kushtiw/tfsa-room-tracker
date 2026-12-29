@@ -10,7 +10,7 @@ The arithmetic looks simple, but the details matter: withdrawals only give room 
 |---|---|
 | Room calculation | Done, with tests |
 | PostgreSQL tables and storage code | Done, with tests |
-| Wealthsimple CSV import with duplicate detection | Designed |
+| Wealthsimple CSV import with duplicate detection and undo | Done, with tests |
 | FastAPI web API | Planned |
 
 ## What the calculation handles
@@ -22,6 +22,13 @@ The arithmetic looks simple, but the details matter: withdrawals only give room 
 - Direct transfers between TFSAs
 - Contributions made while not resident in Canada
 - Clear labels when a result is provisional, unverified or incomplete
+
+## What the import handles
+
+- Files that overlap: each transaction is added once, but two identical deposits on the same day are both kept
+- Near matches, such as a transaction that was also typed in by hand: the user is asked
+- Row types it does not recognize: it asks instead of guessing, and never adds room in the meantime
+- Undoing an import without losing transactions that another file also contains
 
 ## Example
 
@@ -83,6 +90,8 @@ After that, `python -m unittest` also runs the storage tests. They erase and reb
 | `tfsa/room.py` | The room calculation |
 | `tfsa/storage/tables.py` | Database tables |
 | `tfsa/storage/repository.py` | Saves data and loads it for the calculation |
+| `tfsa/wealthsimple.py` | Reads Wealthsimple's activities export |
+| `tfsa/storage/importer.py` | Imports files, finds duplicates and undoes imports |
 | `migrations/` | Versioned changes to the tables |
 | `scripts/setup_database.py` | Creates the local databases |
 | `tests/` | Tests for the rules, tables and storage code |

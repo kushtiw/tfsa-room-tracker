@@ -116,12 +116,13 @@ Useful test values: the limits total $109,000 for 2009-2026 and $116,500 for 200
 
 1. Compare only within the same account, and always against raw rows, not edited values.
 2. If the bank provides a reliable unique ID, match on that.
-3. Otherwise, build a fingerprint from the account, date, type, amount and description, ignoring capitals and extra spaces.
+3. Otherwise, build a fingerprint from the date, time, type, amount, currency, symbol and description, ignoring capitals and extra spaces. A row that differs only by its time is a near match, not a duplicate.
 4. Count rows with that fingerprint in the new file. Compare with the number of existing transactions linked to raw rows with that fingerprint, including user-deleted ones. Add only the difference.
-5. Ask about near matches: same type and amount, but a different date or description.
+5. Ask about near matches: same direction, currency and amount, but a different date, time or description.
+   - Rows in the same file are never compared with each other, because one file lists each transaction once.
    - Two imported rows: up to 3 days apart, so weekly deposits do not trigger it.
    - An imported row and a manual entry: up to 30 days apart. If several manual entries could match, list them all.
-   - Until answered, count both contributions but only one withdrawal.
+   - Until answered, count both contributions but only one withdrawal. The new withdrawal is stored as unknown money out, which adds no room.
    - If an imported row and a manual entry are the same, link them and use the file's values. Keep the manual entry's original values so undo can restore them.
 6. List skipped rows after each import and let the user add one back.
 
@@ -173,7 +174,8 @@ Room and excess are calculated from these tables, not stored.
   - A deposit appears as `MoneyMovement` / `EFT` / "Deposit" with a positive `net_cash_amount`.
   - `settlement_date` is filled in for trades but blank for the deposit, so the two-date year-end check cannot work on it.
   - `Tax` / `NRT` rows are tax withheld on dividends. They say nothing about the user's residency and must not trigger the non-resident warning.
-  - Not seen yet: withdrawals, transfers, other deposit types, and whether times and descriptions stay the same between exports.
+  - Three exports made on the same day had identical rows, including times and descriptions. Exports made weeks apart have not been compared.
+  - Not seen yet: withdrawals, transfers, interest and other deposit types. The import asks about these.
 
 ## Sources
 
