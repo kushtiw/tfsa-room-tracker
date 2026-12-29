@@ -10,7 +10,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import func, select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -63,6 +63,21 @@ def add_user(
     return user
 
 
+def replace_profile(
+    session: Session, user_id: int, date_of_birth: date, residency: Iterable[ResidencyPeriod]
+) -> None:
+    """Correct the user's birth date and residency."""
+    profile = Profile(date_of_birth, tuple(residency))
+    user = session.get(UserRow, user_id)
+    if user is None:
+        raise NotFound("user not found")
+    user.date_of_birth = date_of_birth
+    session.execute(delete(ResidencyPeriodRow).where(ResidencyPeriodRow.user_id == user_id))
+    session.flush()
+    for period in profile.residency:
+        add_residency_period(session, user_id, period)
+
+
 def add_residency_period(
     session: Session, user_id: int, period: ResidencyPeriod
 ) -> ResidencyPeriodRow:
@@ -99,13 +114,22 @@ def add_cra_figure(session: Session, user_id: int, figure: CraFigure) -> CraFigu
 
 def confirm_year(session: Session, user_id: int, year: int) -> None:
     """Mark a year's history as complete, or refresh the time it was confirmed."""
-    if not _load_profile(session, user_id).is_eligible(year):
+    if not load_profile(session, user_id).is_eligible(year):
         raise ValueError(f"{year} is not a year that gives this user room")
     session.execute(
         insert(YearConfirmationRow)
         .values(user_id=user_id, year=year)
         .on_conflict_do_update(
             index_elements=["user_id", "year"], set_={"confirmed_at": func.now()}
+        )
+    )
+
+
+def unconfirm_year(session: Session, user_id: int, year: int) -> None:
+    """Take back a confirmation made by mistake."""
+    session.execute(
+        delete(YearConfirmationRow).where(
+            YearConfirmationRow.user_id == user_id, YearConfirmationRow.year == year
         )
     )
 
@@ -277,10 +301,28 @@ def confirm_transfer(
     return row
 
 
+def remove_transfer(session: Session, user_id: int, transfer_id: int) -> None:
+    """Take back a transfer confirmation made by mistake. The transactions stay."""
+    row = session.get(TransferConfirmationRow, transfer_id)
+    if row is None:
+        raise NotFound("transfer not found")
+    sides = [t for t in (row.out_transaction_id, row.in_transaction_id) if t is not None]
+    owned = session.scalar(
+        select(TransactionRow.id)
+        .join(AccountRow)
+        .where(TransactionRow.id.in_(sides), AccountRow.user_id == user_id)
+        .limit(1)
+    )
+    if owned is None:
+        raise NotFound("transfer not found")
+    session.delete(row)
+    session.flush()
+
+
 # --- Calculating room ---------------------------------------------------------------
 
 
-def _load_profile(session: Session, user_id: int) -> Profile:
+def load_profile(session: Session, user_id: int) -> Profile:
     user = session.get(UserRow, user_id)
     if user is None:
         raise NotFound("user not found")
@@ -324,7 +366,7 @@ def room_report(session: Session, user_id: int, as_of: date) -> RoomReport:
         .order_by(CraFigureRow.id.desc())
     )
     return calculate_room(
-        _load_profile(session, user_id),
+        load_profile(session, user_id),
         _load_transactions(session, user_id),
         as_of,
         cra_figures=[CraFigure(f.as_of_year, f.amount, f.looked_up_on) for f in figures],
