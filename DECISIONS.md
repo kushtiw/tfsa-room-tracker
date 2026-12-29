@@ -166,6 +166,8 @@ Room and excess are calculated from these tables, not stored.
 - Do not put it online or on a shared network until sign-in is added.
 - Each request is saved completely or not at all, and the reply is sent only after saving succeeds.
 - The API shows only the last four characters of an account ID, or a few more if two accounts share the same ending.
+- The page contains no rules about room. It shows what the API returns and sends back the user's answers.
+- The browser may load and contact only the app itself. The developer page at `/docs` is the one exception, and it loads a fixed, verified version of its display code.
 - Reject requests that come from other websites. Without sign-in, a page open in the same browser could otherwise try to reach the app.
 
 ## 6. Still open

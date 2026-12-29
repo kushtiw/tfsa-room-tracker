@@ -4,6 +4,10 @@ Works out how much room someone has left in their Canadian Tax-Free Savings Acco
 
 The arithmetic looks simple, but the details matter: withdrawals only give room back the following January, moving money between accounts can use room by accident, and going over the limit is generally taxed at 1% per month. When the data is unclear, this project prefers to **understate room rather than overstate it**.
 
+![The main page: $27,500.00 of room left, and two imported transactions waiting for an answer](docs/room-and-questions.jpg)
+
+*The screenshots use made-up data.*
+
 ## Status
 
 | Part | State |
@@ -12,7 +16,7 @@ The arithmetic looks simple, but the details matter: withdrawals only give room 
 | PostgreSQL tables and storage code | Done, with tests |
 | Wealthsimple CSV import with duplicate detection and undo | Done, with tests |
 | FastAPI web API | Done, with tests |
-| Web page for everyday use | Planned |
+| Web page for everyday use | Done, checked by hand in a browser |
 
 ## What the calculation handles
 
@@ -90,7 +94,11 @@ After setting up the database:
 python -m tfsa
 ```
 
-Then open http://127.0.0.1:8000 to see every API action and try it out. Start with `PUT /api/profile`.
+Then open http://127.0.0.1:8000. The page asks for your birth date and TFSA first, and after that you can import a file. It works without an internet connection.
+
+![The list of transactions, with buttons to edit and delete](docs/transactions.jpg)
+
+To see every API action, open http://127.0.0.1:8000/docs. That page needs the internet to load.
 
 The app has no sign-in, so it is only for your own computer. It does not accept connections from other devices, and it refuses requests that come from other websites.
 
@@ -106,6 +114,7 @@ The app has no sign-in, so it is only for your own computer. It does not accept 
 | `tfsa/wealthsimple.py` | Reads Wealthsimple's activities export |
 | `tfsa/storage/importer.py` | Imports files, finds duplicates and undoes imports |
 | `tfsa/api/` | The web API, and the checks that keep other websites out |
+| `tfsa/web/` | The page itself: plain HTML, CSS and JavaScript |
 | `migrations/` | Versioned changes to the tables |
 | `scripts/setup_database.py` | Creates the local databases |
 | `tests/` | Tests for the rules, tables and storage code |
